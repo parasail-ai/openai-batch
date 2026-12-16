@@ -5,7 +5,7 @@ Construct an input file from prompts
 import argparse
 
 from .batch import Batch
-from .providers import _add_provider_arg
+from .providers import _add_provider_arg, get_provider_by_name
 
 
 def get_parser():
@@ -64,7 +64,9 @@ def get_parser():
 def main(args=None):
     args = get_parser().parse_args(args)
 
-    with Batch(submission_input_file=args.output) as batch:
+    provider = get_provider_by_name(args.provider) if args.provider else None
+
+    with Batch(submission_input_file=args.output, provider=provider) as batch:
         for prompt in args.input:
             if args.score:
                 batch.add_to_batch(model=args.model, text_1=args.score, text_2=prompt.rstrip())

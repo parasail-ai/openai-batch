@@ -174,3 +174,34 @@ def test_batch_type_consistency():
     batch_instance.add_to_batch(model="score-model", text_1="Hello", text_2="World")
     with pytest.raises(ValueError, match="Cannot add embedding to a score batch"):
         batch_instance.add_to_batch(model="text-embedding-3-small", input="Hello")
+
+
+@pytest.mark.parametrize(
+    "provider_args, expected",
+    [
+        (["-p", "openai"], "openai"),
+        (["--provider", "openai"], "openai"),
+        (["--provider", "parasail"], "parasail"),
+        ([], "parasail"),
+    ],
+    ids=["short", "long", "parasail", "omitted"],
+)
+def test_create_batch_script_forwards_provider(monkeypatch, provider_args, expected):
+    seen = []
+
+    class SpyBatch(batch.Batch):
+        def __exit__(self, *exc):
+            seen.append(self.provider.name)
+            return super().__exit__(*exc)
+
+    monkeypatch.setattr(create_batch_input, "Batch", SpyBatch)
+
+    with TemporaryDirectory() as td:
+        prompts = Path(td) / "prompts.txt"
+        prompts.write_text("hello\n")
+        out = Path(td) / "out.jsonl"
+        create_batch_input.main(
+            [str(prompts), str(out), "--model", "some/custom-model"] + provider_args
+        )
+
+    assert seen == [expected]

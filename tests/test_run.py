@@ -128,3 +128,19 @@ def test_run_script_full(provider):
             ]
         )
         assert resumed_batch_id == "batch-dry-run"
+
+
+@pytest.mark.parametrize(
+    "argv",
+    [["--resume", "batch_123"], ["--resume=batch_123"]],
+    ids=["space", "equals"],
+)
+def test_run_parser_resume_does_not_require_input_file(argv):
+    args = run.get_parser(["run"] + argv).parse_args(argv)
+    assert args.resume == "batch_123"
+
+
+def test_run_parser_requires_input_file_without_resume():
+    with pytest.raises(SystemExit) as exc:
+        run.get_parser(["run"]).parse_args([])
+    assert exc.value.code == 2
