@@ -10,13 +10,23 @@ from .batch import Batch
 from .providers import _add_provider_args, _get_provider
 
 
+def _has_resume(argv):
+    """True if argv contains --resume ID or --resume=ID (ignoring anything after '--')."""
+    for arg in argv:
+        if arg == "--":
+            break
+        if arg == "--resume" or arg.startswith("--resume="):
+            return True
+    return False
+
+
 def get_parser(argv):
     parser = argparse.ArgumentParser()
 
     parser.add_argument(
         "input_file",
         type=str,
-        nargs="?" if "--resume" in argv else 1,
+        nargs="?" if _has_resume(argv) else 1,
         help="Batch input file in .jsonl format. '-' will read from stdin.",
     )
 
